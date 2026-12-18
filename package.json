@@ -1,0 +1,17 @@
+{
+  "name": "salesforce-rest-integration-patterns",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Inbound Apex REST and outbound callout patterns with retry and logging (portfolio project).",
+  "license": "MIT",
+  "scripts": {
+    "lint": "prettier --check \"force-app/**/*.{cls,trigger,js,html,xml}\"",
+    "format": "prettier --write \"force-app/**/*.{cls,trigger,js,html,xml}\"",
+    "scan:secrets": "node scripts/scan-secrets.js"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3",
+    "prettier-plugin-apex": "^2.1.4",
+    "@prettier/plugin-xml": "^3.4.1"
+  }
+}

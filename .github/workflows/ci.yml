@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run scan:secrets
+      - run: npm run lint
+
+  apex-tests:
+    # Deploys to a throwaway scratch org and runs Apex tests.
+    # Runs only when a Dev Hub auth URL is stored as the SFDX_AUTH_URL repository secret.
+    runs-on: ubuntu-latest
+    env:
+      SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when no Dev Hub is configured
+        if: env.SFDX_AUTH_URL == ''
+        run: echo "SFDX_AUTH_URL secret not set; skipping org deployment and Apex tests."
+      - name: Install Salesforce CLI
+        if: env.SFDX_AUTH_URL != ''
+        run: npm install --global @salesforce/cli
+      - name: Authenticate Dev Hub
+        if: env.SFDX_AUTH_URL != ''
+        run: |
+          echo "$SFDX_AUTH_URL" > ./authurl.txt
+          sf org login sfdx-url --sfdx-url-file ./authurl.txt --alias devhub --set-default-dev-hub
+          rm ./authurl.txt
+      - name: Create scratch org, deploy, run tests
+        if: env.SFDX_AUTH_URL != ''
+        run: |
+          sf org create scratch --definition-file config/project-scratch-def.json --alias ci --set-default --duration-days 1
+          sf project deploy start --target-org ci
+          sf apex run test --target-org ci --test-level RunLocalTests --code-coverage --result-format human --wait 20
+      - name: Delete scratch org
+        if: always() && env.SFDX_AUTH_URL != ''
+        run: sf org delete scratch --target-org ci --no-prompt || true
